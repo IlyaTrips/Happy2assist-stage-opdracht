@@ -1,0 +1,6 @@
+apiVersion: v2
+name: notes-app
+description: Eenvoudige notitie-app met PostgreSQL
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

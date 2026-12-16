@@ -1,0 +1,24 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/<jouw-github-user>/notes-app
+  tag: "v0.1.0"
+  pullPolicy: IfNotPresent
+
+ingress:
+  host: ilya.stage.happy2assist.be
+  tlsSecretName: notes-app-tls
+
+database:
+  existingSecret: db-credentials
+  name: notesdb
+  user: notesuser
+  storageSize: 1Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
