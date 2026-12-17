@@ -26,7 +26,7 @@ spec:
             - |
               F=$(ls -t /backup/*.dump | head -1)
               echo "Restoring $F"
-              pg_restore -h postgres -U notes -d notesdb --clean --if-exists "$F"
+              pg_restore -h postgres -U notesuser -d notesdb --clean --if-exists "$F"
           volumeMounts:
             - name: backup
               mountPath: /backup

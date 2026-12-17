@@ -38,7 +38,7 @@ spec:
               args:
                 - |
                   set -e
-                  pg_dump -h postgres -U notes -d notesdb -Fc -f /backup/notes-$(date +%F-%H%M).dump
+                  pg_dump -h postgres -U notesuser -d notesdb -Fc -f /backup/notes-$(date +%F-%H%M).dump
                   find /backup -name '*.dump' -mtime +7 -delete
                   ls -lh /backup
               volumeMounts:
