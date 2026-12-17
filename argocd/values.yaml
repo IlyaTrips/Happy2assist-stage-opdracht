@@ -1,6 +1,12 @@
+global:
+  domain: argocd.ilya.stage.happy2assist.be
+
 configs:
+  cm:
+    url: https://argocd.ilya.stage.happy2assist.be
   params:
     server.insecure: true
+
 server:
   ingress:
     enabled: true
@@ -9,6 +15,7 @@ server:
     annotations:
       cert-manager.io/cluster-issuer: letsencrypt-prod
     tls: true
+
 dex:
   enabled: false
 notifications:
