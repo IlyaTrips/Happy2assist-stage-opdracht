@@ -15,4 +15,3 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: prod
-  # geen syncPolicy.automated: prod synct enkel handmatig

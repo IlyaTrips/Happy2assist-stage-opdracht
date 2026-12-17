@@ -1,24 +1,24 @@
-replicaCount: 1
+global:
+  domain: argocd.ilya.stage.happy2assist.be
 
-image:
-  repository: ghcr.io/ilyatrips/notes-app
-  tag: "v0.2.1"
-  pullPolicy: IfNotPresent
+configs:
+  cm:
+    url: https://argocd.ilya.stage.happy2assist.be
+  params:
+    server.insecure: true
 
-ingress:
-  host: ilya.stage.happy2assist.be
-  tlsSecretName: notes-app-tls
+server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hostname: argocd.ilya.stage.happy2assist.be
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    tls: true
 
-database:
-  existingSecret: db-credentials
-  name: notesdb
-  user: notesuser
-  storageSize: 1Gi
-
-resources:
-  requests:
-    cpu: 100m
-    memory: 128Mi
-  limits:
-    cpu: 250m
-    memory: 256Mi
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  enabled: false
