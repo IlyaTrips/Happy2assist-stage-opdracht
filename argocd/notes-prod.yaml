@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: notes-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/IlyaTrips/Happy2assist-stage-opdracht
+    targetRevision: main
+    path: helm/notes-app
+    helm:
+      valueFiles:
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+  # geen syncPolicy.automated: prod synct enkel handmatig

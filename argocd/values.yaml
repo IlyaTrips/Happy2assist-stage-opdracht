@@ -1,0 +1,17 @@
+configs:
+  params:
+    server.insecure: true
+server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hostname: argocd.ilya.stage.happy2assist.be
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    tls: true
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  enabled: false
