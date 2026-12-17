@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pg-restore
+  namespace: prod
+  labels:
+    app: pg-backup
+spec:
+  template:
+    metadata:
+      labels:
+        app: pg-backup
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: restore
+          image: postgres:16-alpine
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: password
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              F=$(ls -t /backup/*.dump | head -1)
+              echo "Restoring $F"
+              pg_restore -h postgres -U notes -d notesdb --clean --if-exists "$F"
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+      volumes:
+        - name: backup
+          persistentVolumeClaim:
+            claimName: pg-backup
