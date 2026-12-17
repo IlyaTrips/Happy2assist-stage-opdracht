@@ -132,13 +132,18 @@ done
 Pas `values-dev.yaml` en `values-prod.yaml` aan met je eigen `<DOMEIN>`.
 
 ### Stap 6 – ArgoCD installeren
-Zet in `argocd/values.yaml` je eigen hostnaam voor ArgoCD.
+Zet in `argocd/values.yaml` je eigen hostnaam voor ArgoCD, zowel bij `global.domain` en `configs.cm.url` als bij `server.ingress.hostname`. De `url` bepaalt waar ArgoCD naartoe verwijst (bv. na uitloggen); zonder die instelling staat hij op `argocd.example.com`.
 ```bash
 helm repo add argo https://argoproj.github.io/argo-helm && helm repo update
 helm install argocd argo/argo-cd -n argocd --create-namespace -f argocd/values.yaml
 kubectl get pods -n argocd
 ```
-Het initiële admin-wachtwoord staat in het Kubernetes-secret `argocd-initial-admin-secret` in de namespace `argocd`. Wijzig het na de eerste login.
+Het initiële admin-wachtwoord staat in het Kubernetes-secret `argocd-initial-admin-secret` in de namespace `argocd`. Na de eerste login:
+1. Wijzig het in de UI (*User Info* -> *Update Password*) naar een sterk wachtwoord uit een wachtwoordmanager.
+2. Verwijder het initiële secret: `kubectl -n argocd delete secret argocd-initial-admin-secret`.
+3. Controleer dat het wachtwoord niet in de shell-geschiedenis staat (gebruik de UI of `read -s`, geen wachtwoord in een commando typen).
+
+ArgoCD is publiek bereikbaar, dus een sterk wachtwoord (of liever SSO) is belangrijk.
 
 ### Stap 7 – Omgevingen uitrollen via GitOps
 ```bash
@@ -243,6 +248,8 @@ kubectl delete job backup-manual pg-restore -n prod       # opruimen
 | Back-up-/restore-jobs: `Connection refused` bij de eerste poging | Vermoedelijk de NetworkPolicy die op een verse pod enkele seconden nodig heeft (niet zeker vastgesteld). | Wachtlus met `pg_isready` in beide jobs. |
 | Eerste restore-test bewees niets | Ik draaide de stappen te snel; de dump bevatte al een lege tabel. | Opnieuw met `kubectl wait` en testdata. |
 | Verkeerde databankgebruiker in het back-upscript | Voorbeeldnaam kwam niet overeen met mijn chart. | Aangepast aan de waarde in `values.yaml`. |
+| ArgoCD stuurde na uitloggen naar `argocd.example.com` | `url` in `argocd-cm` stond nog op de standaardwaarde; `server.ingress.hostname` regelt enkel de ingress. | `global.domain` en `configs.cm.url` in `argocd/values.yaml` gezet en `helm upgrade` uitgevoerd. Eerst was de wijziging niet gecommit/gepusht, waardoor de upgrade niets veranderde. |
+| `ComparisonError … nil pointer evaluating … storageSize` in ArgoCD | De values van de ArgoCD-installatie en die van de app (`helm/notes-app/values.yaml`) waren verwisseld, waardoor het `database:`-blok ontbrak. | `values.yaml` van de chart hersteld. Draaiende pods bleven onaangetast; enkel de volgende uitrol was geblokkeerd. Voortaan een chart eerst testen met `helm template`. |
 | `node_modules` stond in git | Geen `.gitignore`; gevonden bij een controle van de historiek op secrets. | Uit git verwijderd en `.gitignore` toegevoegd. De oude commit blijft in de historiek, maar bevat geen geheimen. |
 
 **Niet gedaan (niveau 3 en 4):** Sealed Secrets/SOPS, monitoring met meldingen, Renovate, zero-downtime-aantoning met meerdere replicas, ArgoCD-SSO, CloudNativePG, Kyverno, chaos-test.
@@ -252,6 +259,7 @@ kubectl delete job backup-manual pg-restore -n prod       # opruimen
 - Back-ups staan op dezelfde node als de databank (local-path). Voor echt gebruik: off-site opslag (S3/MinIO).
 - Secrets worden op de server aangemaakt en zijn niet versleuteld in git.
 - Dev en prod delen hetzelfde cluster en dezelfde node.
+- ArgoCD gebruikt een lokaal admin-account. Beter: SSO via GitHub en het admin-account uitschakelen (niveau 3).
 
 **Met meer tijd:** Sealed Secrets, back-ups naar object storage met retentie en een restore-test in een CronJob, meerdere replicas met een PodDisruptionBudget, een alert op `/health`, CloudNativePG met point-in-time-restore, en Kyverno-policies (geen root, altijd limits).
 
@@ -278,7 +286,7 @@ Daarna kijk ik in de logs of het wachtwoord ergens misbruikt is. Met Sealed Secr
 
 **Gebruikte tools:** Claude (via FordLLM) als assistent voor uitleg, YAML/Helm/Dockerfile-voorbeelden, de CI-workflow, de tests en het debuggen van foutmeldingen en screenshots. GitHub Copilot draaide mee in VS Code.
 
-**Waarvoor:** het stappenplan voor niveau 2, de eerste versie van de workflow, ArgoCD-installatie en Applications, NetworkPolicy, Traefik-middleware, back-up-CronJob en restore-job, het opsplitsen van `app.js`/`index.js` met unit-tests, en het corrigeren van spellingsfouten van deze README.
+**Waarvoor:** het stappenplan voor niveau 2, de eerste versie van de workflow, ArgoCD-installatie en Applications, NetworkPolicy, Traefik-middleware, back-up-CronJob en restore-job, het opsplitsen van `app.js`/`index.js` met unit-tests, en het corrigeren van spelling in deze README.
 
 **Wat ik zelf nagekeken of aangepast heb**
 - Alle commando's zelf uitgevoerd op de server en de uitvoer gecontroleerd (pods, certificaten, headers, NetworkPolicy-test, restore-bewijs).
@@ -286,6 +294,8 @@ Daarna kijk ik in de logs of het wachtwoord ergens misbruikt is. Met Sealed Secr
 - De tests lokaal laten draaien (`npm test`, 5 geslaagd) voor ik ze pushte.
 - De CI-logs gelezen om te zien welke stap faalde en waarom.
 - De git-historiek doorzocht op tokens, sleutels en persoonlijke gegevens, en de firewall van buitenaf getest.
+- Het ArgoCD-admin-wachtwoord vervangen door een sterk wachtwoord, het initiële secret verwijderd en de shell-geschiedenis opgeruimd.
+- Fouten in ArgoCD (`ComparisonError`, verkeerde `url`) zelf teruggebracht tot een verkeerd values-bestand of een niet-gepushte wijziging en hersteld.
 
 **Waar de AI het mis had**
 1. Gaf een Trivy-action-tag (`0.28.0`) die niet meer bestond na hun hernoeming naar `v…`-tags.
@@ -294,3 +304,5 @@ Daarna kijk ik in de logs of het wachtwoord ergens misbruikt is. Met Sealed Secr
 4. Het eerste restore-testscript wachtte niet op de back-up, waardoor het bewijs niets waard was.
 5. Had niet voorzien dat de PVC van de back-up `Pending` blijft en ArgoCD op `Progressing` houdt.
 6. De oorzaak van de `Connection refused` bij nieuwe job-pods is een aanname; ik heb niet bewezen dat het de NetworkPolicy is.
+7. Dacht dat een bcrypt-hash leeg was na een mislukt commando, terwijl hij wel gelukt was; ik heb dat daarna gecontroleerd met `echo`.
+8. De uitleg over welk values-bestand aangepast moest worden (ArgoCD of de app) was niet eenduidig, waardoor de twee bestanden verwisseld raakten.
