@@ -4,6 +4,12 @@ metadata:
   name: notes-app
 spec:
   replicas: {{ .Values.replicaCount }}
+  minReadySeconds: 5                   
+  strategy:                             
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: notes-app
@@ -12,6 +18,7 @@ spec:
       labels:
         app: notes-app
     spec:
+      terminationGracePeriodSeconds: 30 
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -21,6 +28,10 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - containerPort: 3000
+          lifecycle:                    
+            preStop:
+              exec:
+                command: ["sleep", "10"]
           env:
             - name: DB_HOST
               value: "postgres"
@@ -40,7 +51,8 @@ spec:
               path: /health
               port: 3000
             initialDelaySeconds: 5
-            periodSeconds: 10
+            periodSeconds: 5            
+            failureThreshold: 2         
           livenessProbe:
             httpGet:
               path: /health
