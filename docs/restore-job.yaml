@@ -24,9 +24,13 @@ spec:
           command: ["/bin/sh", "-c"]
           args:
             - |
+              set -e
+              until pg_isready -h postgres -U notesuser -d notesdb; do echo "waiting for postgres"; sleep 3; done
               F=$(ls -t /backup/*.dump | head -1)
               echo "Restoring $F"
               pg_restore -h postgres -U notesuser -d notesdb --clean --if-exists "$F"
+              find /backup -name '*.dump' -mtime +7 -delete
+              ls -lh /backup
           volumeMounts:
             - name: backup
               mountPath: /backup

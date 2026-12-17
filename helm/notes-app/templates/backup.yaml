@@ -37,7 +37,8 @@ spec:
               command: ["/bin/sh", "-c"]
               args:
                 - |
-                  set -e
+                 set -e
+                  until pg_isready -h postgres -U notesuser -d notesdb; do echo "waiting for postgres"; sleep 3; done
                   pg_dump -h postgres -U notesuser -d notesdb -Fc -f /backup/notes-$(date +%F-%H%M).dump
                   find /backup -name '*.dump' -mtime +7 -delete
                   ls -lh /backup
